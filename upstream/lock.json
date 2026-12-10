@@ -1,7 +1,7 @@
 {
-  "patched_at": "2026-11-22T22:22:08Z",
-  "patchright_python_sha": "8727f3b069a096104824c1ee0a03d61de74735ea",
+  "patched_at": "2026-12-10T20:45:11Z",
+  "patchright_python_sha": "5ff6a45179676cedcfbdfa274a274bbef9ecb608",
   "patchright_pypi": "1.64.4",
-  "patchright_core": "1.64.3",
-  "patcher_sha256": "70e254aec51bb1f0e53d69a9b08afc3e20a066a0bfd7f4ca07b58930caf2c568"
+  "patchright_core": "1.65.2",
+  "patcher_sha256": "70e66811d0cdb16c514202a11cd3d41bf15765a53ea60ccdab4b2cf4d7ffee8f"
 }

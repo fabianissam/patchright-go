@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	playwrightCliVersion = "1.64.3"
+	playwrightCliVersion = "1.65.2"
 	// nodeVersion is the Node.js runtime downloaded alongside the driver when no
 	// PLAYWRIGHT_NODEJS_PATH is provided. It is kept aligned with the Node.js
 	// version used by the official Playwright bindings.
