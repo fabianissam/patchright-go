@@ -454,13 +454,22 @@ func (f *frameImpl) EvaluateHandle(expression string, options ...any) (JSHandle,
 }
 
 func (f *frameImpl) Click(selector string, options ...FrameClickOptions) error {
-	var explicit *float64
+	var option FrameClickOptions
 	if len(options) == 1 {
-		explicit = options[0].Timeout
+		option = options[0]
 	}
-	_, err := f.channel.SendWithTimeout("click", resolveTimeout(f.page.timeoutSettings, explicit), map[string]any{
+	if option.Steps == nil {
+		var err error
+		if option.Position, option.Timeout, err = f.humanApproach(selector, option.Position, option.Strict, option.Force, option.Trial, option.Timeout); err != nil {
+			return err
+		}
+	}
+	if option.Delay == nil && HumanMouse() {
+		option.Delay = humanPressDelay()
+	}
+	_, err := f.channel.SendWithTimeout("click", resolveTimeout(f.page.timeoutSettings, option.Timeout), map[string]any{
 		"selector": selector,
-	}, options)
+	}, option)
 	return err
 }
 
@@ -539,13 +548,17 @@ func (f *frameImpl) GetAttribute(selector string, name string, options ...FrameG
 }
 
 func (f *frameImpl) Hover(selector string, options ...FrameHoverOptions) error {
-	var explicit *float64
+	var option FrameHoverOptions
 	if len(options) == 1 {
-		explicit = options[0].Timeout
+		option = options[0]
 	}
-	_, err := f.channel.SendWithTimeout("hover", resolveTimeout(f.page.timeoutSettings, explicit), map[string]any{
+	var aerr error
+	if option.Position, option.Timeout, aerr = f.humanApproach(selector, option.Position, option.Strict, option.Force, option.Trial, option.Timeout); aerr != nil {
+		return aerr
+	}
+	_, err := f.channel.SendWithTimeout("hover", resolveTimeout(f.page.timeoutSettings, option.Timeout), map[string]any{
 		"selector": selector,
-	}, options)
+	}, option)
 	return err
 }
 
@@ -588,24 +601,32 @@ func (f *frameImpl) Press(selector, key string, options ...FramePressOptions) er
 }
 
 func (f *frameImpl) Check(selector string, options ...FrameCheckOptions) error {
-	var explicit *float64
+	var option FrameCheckOptions
 	if len(options) == 1 {
-		explicit = options[0].Timeout
+		option = options[0]
 	}
-	_, err := f.channel.SendWithTimeout("check", resolveTimeout(f.page.timeoutSettings, explicit), map[string]any{
+	var aerr error
+	if option.Position, option.Timeout, aerr = f.humanApproach(selector, option.Position, option.Strict, option.Force, option.Trial, option.Timeout); aerr != nil {
+		return aerr
+	}
+	_, err := f.channel.SendWithTimeout("check", resolveTimeout(f.page.timeoutSettings, option.Timeout), map[string]any{
 		"selector": selector,
-	}, options)
+	}, option)
 	return err
 }
 
 func (f *frameImpl) Uncheck(selector string, options ...FrameUncheckOptions) error {
-	var explicit *float64
+	var option FrameUncheckOptions
 	if len(options) == 1 {
-		explicit = options[0].Timeout
+		option = options[0]
 	}
-	_, err := f.channel.SendWithTimeout("uncheck", resolveTimeout(f.page.timeoutSettings, explicit), map[string]any{
+	var aerr error
+	if option.Position, option.Timeout, aerr = f.humanApproach(selector, option.Position, option.Strict, option.Force, option.Trial, option.Timeout); aerr != nil {
+		return aerr
+	}
+	_, err := f.channel.SendWithTimeout("uncheck", resolveTimeout(f.page.timeoutSettings, option.Timeout), map[string]any{
 		"selector": selector,
-	}, options)
+	}, option)
 	return err
 }
 
@@ -659,13 +680,20 @@ func (f *frameImpl) ChildFrames() []Frame {
 }
 
 func (f *frameImpl) Dblclick(selector string, options ...FrameDblclickOptions) error {
-	var explicit *float64
+	var option FrameDblclickOptions
 	if len(options) == 1 {
-		explicit = options[0].Timeout
+		option = options[0]
 	}
-	_, err := f.channel.SendWithTimeout("dblclick", resolveTimeout(f.page.timeoutSettings, explicit), map[string]any{
+	var aerr error
+	if option.Position, option.Timeout, aerr = f.humanApproach(selector, option.Position, option.Strict, option.Force, option.Trial, option.Timeout); aerr != nil {
+		return aerr
+	}
+	if option.Delay == nil && HumanMouse() {
+		option.Delay = humanPressDelay()
+	}
+	_, err := f.channel.SendWithTimeout("dblclick", resolveTimeout(f.page.timeoutSettings, option.Timeout), map[string]any{
 		"selector": selector,
-	}, options)
+	}, option)
 	return err
 }
 
@@ -864,21 +892,14 @@ func (f *frameImpl) DragAndDrop(source, target string, options ...FrameDragAndDr
 }
 
 func (f *frameImpl) SetChecked(selector string, checked bool, options ...FrameSetCheckedOptions) error {
-	var explicit *float64
+	var option FrameSetCheckedOptions
 	if len(options) == 1 {
-		explicit = options[0].Timeout
+		option = options[0]
 	}
-	timeout := resolveTimeout(f.page.timeoutSettings, explicit)
 	if checked {
-		_, err := f.channel.SendWithTimeout("check", timeout, map[string]any{
-			"selector": selector,
-		}, options)
-		return err
+		return f.Check(selector, FrameCheckOptions(option))
 	}
-	_, err := f.channel.SendWithTimeout("uncheck", timeout, map[string]any{
-		"selector": selector,
-	}, options)
-	return err
+	return f.Uncheck(selector, FrameUncheckOptions(option))
 }
 
 func (f *frameImpl) Locator(selector string, options ...FrameLocatorOptions) Locator {

@@ -946,6 +946,7 @@ func newPage(parent *channelOwner, objectType string, guid string, initializer m
 	bt.mainFrame = mainframe
 	bt.frames = []Frame{mainframe}
 	bt.mouse = newMouse(bt.channel)
+	bt.mouse.page = bt
 	bt.keyboard = newKeyboard(bt.channel)
 	bt.touchscreen = newTouchscreen(bt.channel)
 	bt.localStorage = newWebStorage(bt, "local")

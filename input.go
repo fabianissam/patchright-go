@@ -1,7 +1,15 @@
 package playwright
 
+import "sync"
+
 type mouseImpl struct {
 	channel *channel
+	page    *pageImpl
+
+	// mu serializes pointer travel; x, y is where the pointer was last sent.
+	mu    sync.Mutex
+	x, y  float64
+	known bool
 }
 
 func newMouse(channel *channel) *mouseImpl {
@@ -10,11 +18,21 @@ func newMouse(channel *channel) *mouseImpl {
 	}
 }
 
+// Move travels to the point like a hand does. With Steps set, or with the
+// human pointer off, it is the upstream move.
 func (m *mouseImpl) Move(x float64, y float64, options ...MouseMoveOptions) error {
+	if HumanMouse() && (len(options) == 0 || options[0].Steps == nil) {
+		return m.travel(x, y)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	_, err := m.channel.Send("mouseMove", map[string]any{
 		"x": x,
 		"y": y,
 	}, options)
+	if err == nil {
+		m.x, m.y, m.known = x, y, true
+	}
 	return err
 }
 
@@ -28,11 +46,33 @@ func (m *mouseImpl) Up(options ...MouseUpOptions) error {
 	return err
 }
 
+// Click travels to the point, rests there for a moment and holds the button
+// as long as a finger does. With the human pointer off it is the upstream
+// click.
 func (m *mouseImpl) Click(x, y float64, options ...MouseClickOptions) error {
+	if HumanMouse() {
+		if err := m.travel(x, y); err != nil {
+			return err
+		}
+		humanSettle()
+		var option MouseClickOptions
+		if len(options) == 1 {
+			option = options[0]
+		}
+		if option.Delay == nil {
+			option.Delay = humanPressDelay()
+		}
+		options = []MouseClickOptions{option}
+	}
 	_, err := m.channel.Send("mouseClick", map[string]any{
 		"x": x,
 		"y": y,
 	}, options)
+	if err == nil {
+		m.mu.Lock()
+		m.x, m.y, m.known = x, y, true
+		m.mu.Unlock()
+	}
 	return err
 }
 
